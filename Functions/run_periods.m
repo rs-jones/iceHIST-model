@@ -279,7 +279,7 @@ function out = run_periods(data_type,sample_data_core,varargin)
   end
 
 
-  % Copy constant model settings into the structure passed to engines.
+  % Copy constant model settings into the structure passed to engines
   out.recent_expo_sample = model_inputs.recent_expo_sample;
 
   optional_fields_to_copy = {'ice_cover_depth_m','sample_height_m','erratic_height_m', ...
@@ -340,7 +340,12 @@ function out = run_periods(data_type,sample_data_core,varargin)
       disp(' '); disp('Periods history (variable duration) for transect samples');
 
       transect_inputs = out;
-      out.bestfits_transect = periods_transect(transect_data,transect_inputs,model_interval,n_iterations,[]);
+      % The transect engine creates the live figure when requested
+      transect_fig = [];
+      if plotfig
+          transect_fig = true;
+      end
+      out.bestfits_transect = periods_transect(transect_data,transect_inputs,model_interval,n_iterations,transect_fig);
 
       out.bestfits_transect.consistent_1014 = out.bestfits_transect.consistent_N10 & out.bestfits_transect.consistent_N14;
       out.bestfits_transect.consistent_1026 = out.bestfits_transect.consistent_N10 & out.bestfits_transect.consistent_N26;
@@ -355,10 +360,16 @@ function out = run_periods(data_type,sample_data_core,varargin)
 
   if do_core && do_transect
       out.bestfits_combined = combine_core_transect(out.bestfits_core,out.bestfits_transect,n_iterations);
+      out.bestfits_combined = recompute_combined_mc_formal_fit( ...
+          out.bestfits_combined,out.bestfits_core,out.bestfits_transect, ...
+          core_data,transect_data,model_inputs);
       disp('Combined core + transect consistency fields calculated.');
   end
 
   out.model_inputs = model_inputs;
+
+  % MC result summaries
+  out = summarise_mc_results(out);
 
 end
 

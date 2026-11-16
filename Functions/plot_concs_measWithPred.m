@@ -137,12 +137,21 @@ function conc_out = plot_concs_measWithPred(MC_results,field,max_scenarios,y_axi
 
   selected = find(consistent);
 
-  % If none are consistent, overlay the best-fitting scenario in purple so the
-  % figure remains useful for diagnostics.
-  best_idx = [];
+  % Plot the single best fit, independently of whether the selected 
+  % concentration-consistency field has any passing scenarios. The best fit
+  % is the minimum formal chi2_all over all measured nuclides.
+  if ~isfield(MC_results,'bestfit') || ~isfield(MC_results.bestfit,'index')
+      error('MC_results.bestfit.index is missing.');
+  end
+  best_idx = MC_results.bestfit.index;
+  if ~isempty(best_idx) && (~isscalar(best_idx) || ...
+          ~isfinite(best_idx) || best_idx ~= floor(best_idx) || ...
+          best_idx < 1 || best_idx > n_scenarios)
+      error('MC_results.bestfit.index is invalid for this concentration plot.');
+  end
+
   if isempty(selected)
-      best_idx = best_scenario_index(MC_results,field);
-      selection_label = [field '\n 0 consistent (purple = best fit)'];
+      selection_label = [field '\n 0 consistent'];
   else
       selection_label = [field '\n ' int2str(numel(selected)) ' consistent'];
   end
@@ -253,10 +262,10 @@ function conc_out = plot_concs_measWithPred(MC_results,field,max_scenarios,y_axi
       end
 
       % -------------------------------------------------------------------
-      % If no selected scenarios are consistent, overlay the best-fit
-      % scenario in purple for diagnostics.
+      % Overlay the best-fitting MC scenario in purple, independently of
+      % concentration consistency.
       % -------------------------------------------------------------------
-      if isempty(selected) && ~isempty(best_idx)
+      if ~isempty(best_idx)
           h_best(p_count) = plot_prediction_profile(ax,pred,best_idx,valid_cols,profile_depth, ...
               [0.574,0.294,0.615],1.8,true);
       end
@@ -376,11 +385,11 @@ function conc_out = plot_concs_measWithPred(MC_results,field,max_scenarios,y_axi
       legend_labels{end+1} = 'Selected consistent'; 
   end
 
-  if isempty(selected) && ~isempty(best_idx)
+  if ~isempty(best_idx)
       legend_handles(end+1) = plot(legend_ax,NaN,NaN,'-o','Color',[0.574,0.294,0.615], ...
           'MarkerFaceColor',[0.574,0.294,0.615], ...
           'MarkerSize',3,'LineWidth',1.8); 
-      legend_labels{end+1} = 'Best fit only'; 
+      legend_labels{end+1} = 'Best fit (all data)'; 
   end
 
   legend_handles(end+1) = plot(legend_ax,NaN,NaN,'-','Color',[0 0 0], ...
@@ -621,49 +630,6 @@ function n_scenarios = infer_n_scenarios(bf)
   end
 
   error('No predN_* fields found in MC_results.bestfits_core.');
-
-end
-
-
-function idx = best_scenario_index(MC_results,field)
-
-  bf = MC_results.bestfits_core;
-
-  % Choose a matching reduced chi-squared field where possible
-  if contains(field,'1014') && isfield(bf,'rChi2_1014')
-      metric = bf.rChi2_1014;
-  elseif contains(field,'1026') && isfield(bf,'rChi2_1026')
-      metric = bf.rChi2_1026;
-  elseif contains(field,'N10') && isfield(bf,'rChi2_10')
-      metric = bf.rChi2_10;
-  elseif contains(field,'N14') && isfield(bf,'rChi2_14')
-      metric = bf.rChi2_14;
-  elseif contains(field,'N26') && isfield(bf,'rChi2_26')
-      metric = bf.rChi2_26;
-  else
-      candidates = {'rChi2_1014','rChi2_1026','rChi2_10','rChi2_14','rChi2_26'};
-      metric = [];
-      for i = 1:numel(candidates)
-          if isfield(bf,candidates{i})
-              metric = bf.(candidates{i});
-              break
-          end
-      end
-  end
-
-  if isempty(metric)
-      idx = 1;
-      return
-  end
-
-  metric = metric(:)';
-  metric(~isfinite(metric)) = Inf;
-
-  if all(isinf(metric))
-      idx = 1;
-  else
-      [~,idx] = min(metric);
-  end
 
 end
 

@@ -202,8 +202,33 @@ function [pred_sum,diag] = run_core_scenario(data,model_inputs,n,model_interval,
     diag = build_diag(ice_history,cover);
 
     if ~isempty(plot_fig)
-        % Live scenario plotting is intentionally minimal for now. The
-        % publication/post-processing plots are handled separately.
+
+        % Use the nuclides actually predicted for this iteration
+        logical_N10 = ~isnan(pred_sum.N10);
+        logical_N14 = ~isnan(pred_sum.N14);
+        logical_N26 = ~isnan(pred_sum.N26);
+        logical_101426 = [logical_N10; logical_N14; logical_N26];
+
+        nuclides = [];
+        if any(logical_N10), nuclides(end+1) = 10; end
+        if any(logical_N14), nuclides(end+1) = 14; end
+        if any(logical_N26), nuclides(end+1) = 26; end
+
+        plot_history = exposed_or_not;
+        plot_history.reduced_values = double(plot_history.reduced_logical);
+
+        % Display the exposure/burial history that produced these predictions
+        ts_plot = plot_expbur_time(plot_history,plot_fig);
+
+        % Update predicted concentrations without clearing measured data
+        hold(plot_fig(2),'on');
+        if ~isempty(nuclides)
+            plot_core_concs_pred(data,plot_fig,predN.sum,nuclides,logical_101426,[]);
+        end
+
+        % Show the exposure/burial intervals beneath the time-series
+        plot_ExpBur(plot_history,ts_plot,plot_fig);
+
         drawnow;
     end
 
@@ -324,9 +349,14 @@ function mis = calculate_core_misfits(data,pred_sum)
     mis.misfit_1014ratio = mean(misfits_1014ratio,'omitnan');
     mis.misfit_1026ratio = mean(misfits_1026ratio,'omitnan');
 
-    mis.consistent_N10 = any(consistent_10_sample) && numel(find(consistent_10_sample)) > 1;
-    mis.consistent_N14 = any(consistent_14_sample) && numel(find(consistent_14_sample)) > 1;
-    mis.consistent_N26 = any(consistent_26_sample) && numel(find(consistent_26_sample)) > 1;
+    % Consistency requires every measured sample of a nuclide to be within
+    % its 1-sigma interval (including when only one sample is available).
+    measured_10 = cellfun(@(s) isfield(s,'nuclide10') && logical(s.nuclide10),data);
+    measured_14 = cellfun(@(s) isfield(s,'nuclide14') && logical(s.nuclide14),data);
+    measured_26 = cellfun(@(s) isfield(s,'nuclide26') && logical(s.nuclide26),data);
+    mis.consistent_N10 = any(measured_10) && all(consistent_10_sample(measured_10));
+    mis.consistent_N14 = any(measured_14) && all(consistent_14_sample(measured_14));
+    mis.consistent_N26 = any(measured_26) && all(consistent_26_sample(measured_26));
 
     mis.consistent_1014 = mis.consistent_N10 && mis.consistent_N14;
     mis.consistent_1026 = mis.consistent_N10 && mis.consistent_N26;

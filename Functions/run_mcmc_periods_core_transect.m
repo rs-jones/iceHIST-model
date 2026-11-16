@@ -46,9 +46,7 @@ function MCMC_results = run_mcmc_periods_core_transect(model_data,model_inputs,m
   end
 
   if exist('build_mcmc_parameter_schema','file') ~= 2
-      error(['Required helper build_mcmc_parameter_schema.m was not found on the Matlab path. ', ...
-             'Confirm that Functions/build_mcmc_parameter_schema.m was copied from the latest patch ', ...
-             'and run addpath(genpath(pwd)) from the model-suite root.']);
+      error('Required helper build_mcmc_parameter_schema.m was not found on the Matlab path.');
   end
 
   mcmc_options = set_default_mcmc_options(mcmc_options);

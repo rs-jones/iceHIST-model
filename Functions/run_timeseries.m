@@ -127,7 +127,7 @@ function out = run_timeseries(data_type,sample_data_core,varargin)
   %   normal   = values above threshold mean exposure
   %   opposite = values below threshold mean exposure
   %
-  % For ice-volume or d18O-style drivers, opposite is often appropriate.
+  % For ice-volume or d18O-style drivers, opposite is often appropriate
   if isfield(model_inputs,'data_use') && ~isempty(model_inputs.data_use)
       driver.data_use = model_inputs.data_use;
   elseif ~isfield(driver,'data_use') || isempty(driver.data_use)
@@ -253,7 +253,7 @@ function out = run_timeseries(data_type,sample_data_core,varargin)
   out.driver = driver;
   out.model_interval = model_interval;
   out.n_iterations = n_iterations;
-  out.MC_iterations = n_iterations; % retained for compatibility with older scripts
+  out.MC_iterations = n_iterations;
   out.nuclides_modelled = requested_nuclides;
   out.threshold_frac_bnds = model_inputs.threshold_frac_bnds;
   out.start_time_bnds = model_inputs.start_time_bnds;
@@ -384,7 +384,12 @@ function out = run_timeseries(data_type,sample_data_core,varargin)
       disp(' '); disp('Time-series history for transect samples');
 
       transect_inputs = out;
-      out.bestfits_transect = timeseries_transect(transect_data,driver,transect_inputs,model_interval,n_iterations,[]);
+      % The transect engine creates the live figure when requested
+      transect_fig = [];
+      if plotfig
+          transect_fig = true;
+      end
+      out.bestfits_transect = timeseries_transect(transect_data,driver,transect_inputs,model_interval,n_iterations,transect_fig);
 
       out.bestfits_transect.consistent_1014 = out.bestfits_transect.consistent_N10 & out.bestfits_transect.consistent_N14;
       out.bestfits_transect.consistent_1026 = out.bestfits_transect.consistent_N10 & out.bestfits_transect.consistent_N26;
@@ -399,10 +404,16 @@ function out = run_timeseries(data_type,sample_data_core,varargin)
 
   if do_core && do_transect
       out.bestfits_combined = combine_core_transect(out.bestfits_core,out.bestfits_transect,n_iterations);
+      out.bestfits_combined = recompute_combined_mc_formal_fit( ...
+          out.bestfits_combined,out.bestfits_core,out.bestfits_transect, ...
+          core_data,transect_data,model_inputs);
       disp('Combined core + transect consistency fields calculated.');
   end
 
   out.model_inputs = model_inputs;
+
+  % MC result summaries
+  out = summarise_mc_results(out);
 
 end
 
@@ -491,9 +502,6 @@ function data_out = prepare_model_data(sample_data,model10,model14,model26)
             data_out{a}.density = sample_data.s{a}.density;
         end
 
-        % Optional metadata used by transect plotting and position-dependent
-        % history options. get_data_101426 stores the input "position" column
-        % at top level, so check both locations.
         optional_metadata = {'lat','latitude','lon','longitude','elevation','elev', ...
             'site_elevation','site_elevation_m','position','rel_position','pressure','shielding'};
 

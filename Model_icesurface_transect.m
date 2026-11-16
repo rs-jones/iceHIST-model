@@ -41,7 +41,7 @@ input_name = 'exampleTransectData_101426'; % USER ACTION REQUIRED: Set transect/
 scaling_model = 'LSDn'; % USER ACTION REQUIRED: Set scaling model
     % Options: 'St', 'Lm', 'LSD' or 'LSDn'.
 
-prod_max_depth = 100; % OPTIONAL USER MODIFICATION: Provide maximum depth (m) if considering production at large depths (e.g. for subglacial erosion)
+prod_max_depth = 500; % OPTIONAL USER MODIFICATION: Provide maximum depth (m) if considering production at large depths (e.g. for subglacial erosion)
     % Leave as default for most runs; increase depth if the model gives the
     % error "Prodz called for depth greater than maxdepth."
 
@@ -68,7 +68,7 @@ inputsMC.nuclides = ["10Be","14C","26Al"]; % USER ACTION REQUIRED: Set nuclides 
 
 
 % Model-fit / acceptance options
-inputsMC.acceptance_mode = 'sigma_box'; % OPTIONAL USER MODIFICATION: 'sigma_box', 'chi2', 'reduced_chi2' or 'likelihood'
+inputsMC.acceptance_mode = 'reduced_chi2'; % OPTIONAL USER MODIFICATION: 'sigma_box', 'chi2', 'reduced_chi2' or 'likelihood'
 inputsMC.sigma_level = 1; % OPTIONAL USER MODIFICATION: Number of analytical sigmas used for sigma_box acceptance
 inputsMC.combine_mode = 'all'; % OPTIONAL USER MODIFICATION: 'all', 'any' or 'any2' observations must pass for formal accepted_* fields
 
@@ -249,6 +249,9 @@ end
 %% Run Monte Carlo model
 
 MC_results = run_icesurface("transect",transect_data,inputsMC,model_interval,MC_iterations,plotfig);
+
+% Report the best-fitting scenario and separate consistency/acceptance counts
+print_mc_bestfit(MC_results);
 
 
 %% Save results

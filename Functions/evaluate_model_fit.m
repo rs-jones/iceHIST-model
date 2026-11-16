@@ -174,14 +174,16 @@ end
 
 function out = eval_one_nuclide(pred,obs,sigma,opts)
 
-  valid = ~isnan(pred) & ~isnan(obs) & ~isnan(sigma) & sigma > 0;
+  expected = isfinite(obs) & isfinite(sigma) & sigma > 0;
+  valid = expected & isfinite(pred);
+  incomplete = any(expected & ~isfinite(pred));
   resid_sigma = NaN(size(pred));
   resid_sigma(valid) = (pred(valid) - obs(valid)) ./ sigma(valid);
 
   sample_chi2 = resid_sigma .^ 2;
-  n_obs = nnz(valid);
+  n_obs = nnz(expected);
 
-  if n_obs > 0
+  if n_obs > 0 && ~incomplete
       chi2 = sum(sample_chi2(valid));
       logL = -0.5 .* sum(sample_chi2(valid) + log(2*pi.*sigma(valid).^2));
   else
@@ -195,7 +197,7 @@ function out = eval_one_nuclide(pred,obs,sigma,opts)
       dof = max(n_obs - opts.n_effective_params,1);
   end
 
-  if n_obs > 0
+  if n_obs > 0 && ~incomplete
       rchi2 = chi2 ./ dof;
   else
       rchi2 = NaN;
@@ -206,7 +208,7 @@ function out = eval_one_nuclide(pred,obs,sigma,opts)
 
   switch opts.acceptance_mode
       case 'sigma_box'
-          accepted = combine_boolean(sample_accept_sigma(valid),opts.combine_mode);
+          accepted = ~incomplete && combine_boolean(sample_accept_sigma(expected),opts.combine_mode);
 
       case 'chi2'
           if isempty(opts.chi2_threshold)
@@ -214,13 +216,13 @@ function out = eval_one_nuclide(pred,obs,sigma,opts)
           else
               threshold = opts.chi2_threshold;
           end
-          accepted = n_obs > 0 && chi2 <= threshold;
+          accepted = n_obs > 0 && ~incomplete && chi2 <= threshold;
 
       case 'reduced_chi2'
-          accepted = n_obs > 0 && rchi2 <= opts.reduced_chi2_threshold;
+          accepted = n_obs > 0 && ~incomplete && rchi2 <= opts.reduced_chi2_threshold;
 
       case 'likelihood'
-          accepted = n_obs > 0 && ~isempty(opts.logL_threshold) && logL >= opts.logL_threshold;
+          accepted = n_obs > 0 && ~incomplete && ~isempty(opts.logL_threshold) && logL >= opts.logL_threshold;
   end
 
   out.pred = pred;
@@ -247,6 +249,7 @@ function out = combine_groups(groups,opts)
   chi2 = 0;
   logL = 0;
   sample_accept = [];
+  incomplete = false;
 
   for gg = 1:numel(groups)
       g = groups{gg};
@@ -255,7 +258,8 @@ function out = combine_groups(groups,opts)
           n_obs = n_obs + g.n_obs;
           chi2 = chi2 + g.chi2;
           logL = logL + g.logL;
-          sample_accept = [sample_accept, g.sample_accept_sigma(g.valid)]; %#ok<AGROW>
+          incomplete = incomplete || ~isfinite(g.chi2);
+          sample_accept = [sample_accept, g.sample_accept_sigma(isfinite(g.obs) & isfinite(g.sigma) & g.sigma > 0)]; %#ok<AGROW>
       end
   end
 
@@ -277,6 +281,13 @@ function out = combine_groups(groups,opts)
 
   out.n_obs = n_obs;
   out.dof = dof;
+  if incomplete
+      out.chi2 = NaN;
+      out.rchi2 = NaN;
+      out.logL = NaN;
+      out.accepted = false;
+      return
+  end
   out.chi2 = chi2;
   out.rchi2 = chi2 ./ dof;
   out.logL = logL;

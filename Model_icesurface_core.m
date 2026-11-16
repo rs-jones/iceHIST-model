@@ -37,7 +37,7 @@ input_name = 'exampleCoreData_101426'; % USER ACTION REQUIRED: Set core/depth-pr
 scaling_model = 'LSDn'; % USER ACTION REQUIRED: Set scaling model
     % Options: 'St', 'Lm', 'LSD' or 'LSDn'.
 
-prod_max_depth = 100; % OPTIONAL USER MODIFICATION: Provide maximum depth (m) if considering production at large depths (e.g. for subglacial erosion)
+prod_max_depth = 500; % OPTIONAL USER MODIFICATION: Provide maximum depth (m) if considering production at large depths (e.g. for subglacial erosion)
     % Leave as default for most runs; increase depth if the model gives the
     % error "Prodz called for depth greater than maxdepth."
 
@@ -64,7 +64,7 @@ inputsMC.nuclides = ["10Be","14C","26Al"]; % USER ACTION REQUIRED: Set nuclides 
 
 
 % Model-fit / acceptance options
-inputsMC.acceptance_mode = 'sigma_box'; % OPTIONAL USER MODIFICATION: 'sigma_box', 'chi2', 'reduced_chi2' or 'likelihood'
+inputsMC.acceptance_mode = 'reduced_chi2'; % OPTIONAL USER MODIFICATION: 'sigma_box', 'chi2', 'reduced_chi2' or 'likelihood'
 inputsMC.sigma_level = 1; % OPTIONAL USER MODIFICATION: Number of analytical sigmas used for sigma_box acceptance
 inputsMC.combine_mode = 'all'; % OPTIONAL USER MODIFICATION: 'all', 'any' or 'any2' observations must pass for formal accepted_* fields
 
@@ -97,7 +97,7 @@ inputsMC.present_ice_surface_m = 0; % USER ACTION REQUIRED: Ice-surface elevatio
     % the input data. For relative histories, present ice surface is usually
     % 0 m.
 
-inputsMC.site_elevation_m = []; % OPTIONAL USER MODIFICATION: Core-site elevation in same datum as the ice-surface history (m)
+inputsMC.site_elevation_m = 200; % OPTIONAL USER MODIFICATION: Core-site elevation in same datum as the ice-surface history (m)
     % Leave empty to infer the core-site elevation from the input data
     % elevation/position fields. Provide a value here only if you want to
     % override the input-data elevation.
@@ -180,7 +180,7 @@ inputsMC.time_dependent_scaling = true; % OPTIONAL USER MODIFICATION: true = use
 % Numerical controls
 model_interval = 1000; % USER ACTION REQUIRED: Model interval (yr); use 1000 for screening, 100 or 10 for sensitivity/final checks
 MC_iterations = 50; % USER ACTION REQUIRED: Number of Monte Carlo iterations
-plotfig = false; % OPTIONAL USER MODIFICATION: Plot live model iterations? Large runs are faster with this set to false.
+plotfig = true; % OPTIONAL USER MODIFICATION: Plot live model iterations? Large runs are faster with this set to false.
 
 % Random-number generator
 rng('shuffle','twister') % OPTIONAL USER MODIFICATION: different Monte Carlo sample each run
@@ -219,20 +219,23 @@ end
 
 %% Optional check of one ice-surface history
 
-% % Uncomment this block to inspect a representative ice-surface history
-% % before the Monte Carlo run.
-%
-% core_site_elevation_m = infer_core_site_elevation_for_plot(core_data,inputsMC);
-% test_inputs = inputsMC;
-% test_inputs = make_representative_ice_inputs(test_inputs);
-% test_ice = make_ice_surface_history(test_inputs,1,model_interval, ...
-%     'sample_elevation_m',core_site_elevation_m);
-% plot_ice_surface_history(test_ice,'sample_elevation_m',core_site_elevation_m);
+% Uncomment this block to inspect a representative ice-surface history
+% before the Monte Carlo run.
+
+core_site_elevation_m = infer_core_site_elevation_for_plot(core_data,inputsMC);
+test_inputs = inputsMC;
+test_inputs = make_representative_ice_inputs(test_inputs);
+test_ice = make_ice_surface_history(test_inputs,1,model_interval, ...
+    'sample_elevation_m',core_site_elevation_m);
+plot_ice_surface_history(test_ice,'sample_elevation_m',core_site_elevation_m);
 
 
 %% Run Monte Carlo model
 
 MC_results = run_icesurface("core",core_data,inputsMC,model_interval,MC_iterations,plotfig);
+
+% Report the best-fitting scenario and separate consistency/acceptance counts
+print_mc_bestfit(MC_results);
 
 
 %% Save results

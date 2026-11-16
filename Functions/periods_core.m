@@ -43,7 +43,7 @@ end
 if (model_interval ~= 1000 && model_interval ~= 100 && model_interval ~= 10)
     error('model_interval must be 10, 100 or 1000 years!');
 end
-% If no plotting figure is supplied, do not plot model iterations.
+% If no plotting figure is supplied, do not plot model iterations
 if nargin < 5 || isempty(plot_fig)
     plot_fig = [];
 end
@@ -311,9 +311,12 @@ end
         out.misfit_26 = mean(misfits_26,'omitnan');
         out.misfit_1014ratio = mean(misfits_1014ratio,'omitnan');
         out.misfit_1026ratio = mean(misfits_1026ratio,'omitnan');
-        out.consistent_N10 = any(consistent_N10) && numel(find(consistent_N10))>1;
-        out.consistent_N14 = any(consistent_N14) && numel(find(consistent_N14))>1;
-        out.consistent_N26 = any(consistent_N26) && numel(find(consistent_N26))>1;
+        measured_10 = cellfun(@(s) isfield(s,'nuclide10') && logical(s.nuclide10),data);
+        measured_14 = cellfun(@(s) isfield(s,'nuclide14') && logical(s.nuclide14),data);
+        measured_26 = cellfun(@(s) isfield(s,'nuclide26') && logical(s.nuclide26),data);
+        out.consistent_N10 = any(measured_10) && all(consistent_N10(measured_10));
+        out.consistent_N14 = any(measured_14) && all(consistent_N14(measured_14));
+        out.consistent_N26 = any(measured_26) && all(consistent_N26(measured_26));
 
         out.predN_10 = predN.sum.N10;
         out.predN_14 = predN.sum.N14;

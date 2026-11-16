@@ -21,8 +21,8 @@
 %
 %   grey lines     = predicted transect profiles for all plotted scenarios
 %   green lines    = scenarios satisfying the selected consistency field
-%   purple line    = best-fitting scenario, only if no selected scenarios are
-%                    consistent
+%   purple line    = best-fitting scenario (minimum formal chi2_all),
+%                    regardless of concentration consistency
 %   coloured marks = measured concentrations with 1-sigma uncertainty
 %
 % Concentrations are plotted in k atoms g^-1. Axes are linear.
@@ -36,12 +36,6 @@
 %                  field is height/elevation relative to a common datum.
 %   'horizontal' = x-axis transect position/distance; y-axis concentration
 %                  This is best for horizontal distance-from-margin transects.
-%
-% NOTE:
-% For horizontal transects, the plotting orientation is supported here, but
-% the one-stage model currently needs a separate scientific assumption to
-% convert margin-position histories into cover thickness. The current working
-% forward-model implementation is the vertical/elevation transect.
 %
 % Written by Richard Selwyn Jones, Monash University
 % richard.s.jones@monash.edu
@@ -148,12 +142,21 @@ function transect_out = plot_transect_concs_measWithPred(MC_results,field,max_sc
 
   selected = find(consistent);
 
-  % If no scenarios are consistent, overlay the best-fitting scenario in purple
-  % so the figure remains useful for diagnostics.
-  best_idx = [];
+  % Plot the single best fit, independently of whether the selected 
+  % concentration-consistency field has any passing scenarios. The best fit
+  % is the minimum formal chi2_all over all measured nuclides.
+  if ~isfield(MC_results,'bestfit') || ~isfield(MC_results.bestfit,'index')
+      error('MC_results.bestfit.index is missing.');
+  end
+  best_idx = MC_results.bestfit.index;
+  if ~isempty(best_idx) && (~isscalar(best_idx) || ...
+          ~isfinite(best_idx) || best_idx ~= floor(best_idx) || ...
+          best_idx < 1 || best_idx > n_scenarios)
+      error('MC_results.bestfit.index is invalid for this concentration plot.');
+  end
+
   if isempty(selected)
-      best_idx = best_scenario_index(MC_results,field);
-      selection_label = [field '\n 0 consistent (purple = best fit)'];
+      selection_label = [field '\n 0 consistent'];
   else
       selection_label = [field '\n ' int2str(numel(selected)) ' consistent'];
   end
@@ -246,10 +249,10 @@ function transect_out = plot_transect_concs_measWithPred(MC_results,field,max_sc
       end
 
       % -------------------------------------------------------------------
-      % If no selected scenarios are consistent, overlay the best-fit scenario
-      % in purple for diagnostics.
+      % Overlay the best-fitting MC scenario in purple, independently of
+      % concentration consistency.
       % -------------------------------------------------------------------
-      if isempty(selected) && ~isempty(best_idx)
+      if ~isempty(best_idx)
           h_best(p_count) = plot_prediction_transect(ax,pred,best_idx,valid_cols,sample_position_m, ...
               [0.574,0.294,0.615],1.8,true,transect_axis_mode);
       end
@@ -350,11 +353,11 @@ function transect_out = plot_transect_concs_measWithPred(MC_results,field,max_sc
       legend_labels{end+1} = 'Selected consistent'; 
   end
 
-  if isempty(selected) && ~isempty(best_idx)
+  if ~isempty(best_idx)
       legend_handles(end+1) = plot(legend_ax,NaN,NaN,'-o','Color',[0.574,0.294,0.615], ...
           'MarkerFaceColor',[0.574,0.294,0.615], ...
           'MarkerSize',4,'LineWidth',1.8); 
-      legend_labels{end+1} = 'Best fit only'; 
+      legend_labels{end+1} = 'Best fit (all data)'; 
   end
 
   legend_handles(end+1) = plot(legend_ax,NaN,NaN,'o','Color',[0 0 0], ...
@@ -412,7 +415,7 @@ function h = plot_prediction_transect(ax,pred,scen_idx,valid_cols,sample_positio
   end
 
   pos = sample_position_m(valid);
-  N = this_pred(valid) ./ 1000; % atoms/g -> k atoms/g
+  N = this_pred(valid) ./ 1000; % atoms/g to k atoms/g
 
   [pos_sort,sort_idx] = sort(pos);
   N_sort = N(sort_idx);
@@ -638,41 +641,6 @@ function mode = infer_transect_axis_mode(bf)
   if ~(strcmpi(mode,'vertical') || strcmpi(mode,'horizontal'))
       mode = 'vertical';
   end
-
-end
-
-
-function idx = best_scenario_index(MC_results,field)
-
-  % Use the misfit structure matching the selected consistency field where
-  % possible. If a combined consistency field is used, the combined misfit is
-  % preferred; otherwise the transect misfit is used.
-  if contains(field,'bestfits_combined') && isfield(MC_results,'bestfits_combined')
-      bf_metric = MC_results.bestfits_combined;
-  else
-      bf_metric = MC_results.bestfits_transect;
-  end
-
-  if contains(field,'1014') && isfield(bf_metric,'rChi2_1014')
-      metric = bf_metric.rChi2_1014;
-  elseif contains(field,'1026') && isfield(bf_metric,'rChi2_1026')
-      metric = bf_metric.rChi2_1026;
-  elseif contains(field,'N10') && isfield(bf_metric,'rChi2_10')
-      metric = bf_metric.rChi2_10;
-  elseif contains(field,'N14') && isfield(bf_metric,'rChi2_14')
-      metric = bf_metric.rChi2_14;
-  elseif contains(field,'N26') && isfield(bf_metric,'rChi2_26')
-      metric = bf_metric.rChi2_26;
-  else
-      metric = [];
-  end
-
-  if isempty(metric) || all(isnan(metric))
-      idx = 1;
-      return
-  end
-
-  [~,idx] = min(metric);
 
 end
 

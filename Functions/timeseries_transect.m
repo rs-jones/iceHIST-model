@@ -109,6 +109,12 @@ function out = timeseries_transect(data,driver,model_inputs,model_interval,n_ite
   % time-series implementation, positions are mainly retained for plotting 
   % and optional burial-fraction scaling.
   sample_positions_m = get_sample_positions(data,model_inputs);
+
+  % Initialise the live figure once, using model sample positions
+  if islogical(plot_fig) && isscalar(plot_fig) && plot_fig
+      transect_type = get_fixed_string(model_inputs,'transect_type','vertical');
+      plot_fig = initialise_live_transect_plot(data,transect_type,sample_positions_m);
+  end
   sample_height_m = get_sample_heights(data,model_inputs);
 
   consistency_rule = get_fixed_string(model_inputs,'consistency_rule','all');
@@ -195,6 +201,14 @@ function out = timeseries_transect(data,driver,model_inputs,model_interval,n_ite
 
       end
 
+
+      % Display predictions after all samples in this MC scenario
+      if ~isempty(plot_fig)
+          pred_sum = struct('N10',out.predN_10(n,:), ...
+                            'N14',out.predN_14(n,:), ...
+                            'N26',out.predN_26(n,:));
+          plot_fig = update_live_transect_plot(plot_fig,pred_sum,n);
+      end
 
       % Scenario-level mean misfits
       out.misfit_10(n) = mean(sample_misfits_10,'omitnan');

@@ -34,7 +34,7 @@ All front-end scripts initialise the path using:
 addpath(genpath(pwd))
 ```
 
-so they should be run from the model-suite root folder, not from inside `Functions/`, `Measured_datasets/`, or a patch folder.
+so they should be run from the model-suite root folder, not from inside `Functions/` or `Measured_datasets/`.
 
 ---
 

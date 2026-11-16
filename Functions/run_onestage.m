@@ -619,7 +619,7 @@ function out = run_onestage(data_type,sample_data_core,varargin)
   end
 
   if plotfig && do_transect
-      transect_fig = [];
+      transect_fig = true;
   end
 
 
@@ -646,9 +646,15 @@ function out = run_onestage(data_type,sample_data_core,varargin)
   if do_core && do_transect
 
       out.bestfits_combined = combine_core_transect(out.bestfits_core,out.bestfits_transect,n_iterations);
+      out.bestfits_combined = recompute_combined_mc_formal_fit( ...
+          out.bestfits_combined,out.bestfits_core,out.bestfits_transect, ...
+          core_data,transect_data,model_inputs);
       disp('Combined core + transect consistency fields calculated.');
 
   end
+
+  % MC result summaries
+  out = summarise_mc_results(out);
 
 end
 
@@ -912,7 +918,7 @@ function rock_density = infer_rock_density(model_inputs,sample_data_core,sample_
     rock_density = mean(dens_vals,'omitnan');
 
     if isnan(rock_density)
-        rock_density = 2.7; % fallback used by the example core model
+        rock_density = 2.7;
     end
 
 end

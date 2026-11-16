@@ -20,7 +20,7 @@ function assert_mcmc_frontend_dependencies()
     for ii = 1:numel(required_functions)
         if exist(required_functions{ii},'file') ~= 2
             error(['Required function not found on the Matlab path: ' required_functions{ii} '.m. ', ...
-                'Run Model_MCMC.m from the full model-suite root folder, not from a patch-only folder.'])
+                'Run Model_MCMC.m from the full model-suite root folder.'])
         end
     end
 

@@ -70,6 +70,11 @@ function out = icesurface_transect(data,model_inputs,model_interval,n_iterations
   n_data = numel(data);
   sample_elevation_m = get_sample_positions(data,model_inputs);
 
+  % Initialise the live figure once, using model sample positions
+  if islogical(plot_fig) && isscalar(plot_fig) && plot_fig
+      plot_fig = initialise_live_transect_plot(data,transect_type,sample_elevation_m);
+  end
+
   model_fields = fieldnames(model_inputs);
   n_params = sum(startsWith(model_fields,'rand_'));
   if n_data > n_params
@@ -86,6 +91,11 @@ function out = icesurface_transect(data,model_inputs,model_interval,n_iterations
   for n = 1:n_iterations
 
       [pred_sum,scenario_diag] = run_transect_scenario(data,model_inputs,n,model_interval,sample_elevation_m,plot_fig);
+
+      % Display predictions for the completed MC scenario
+      if ~isempty(plot_fig)
+          plot_fig = update_live_transect_plot(plot_fig,pred_sum,n);
+      end
       these_misfits = calculate_transect_misfits(data,pred_sum,model_inputs);
 
       % Raw mean misfits

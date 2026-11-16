@@ -431,11 +431,14 @@ out.data = data;
             out.misfit_1026ratio = NaN;
         end
 
-        % A scenario is labelled consistent for a nuclide when more than 
-        % one model datum for that nuclide falls within 1-sigma of the measured value.
-        out.consistent_N10 = any(consistent_N10) && numel(find(consistent_N10))>1;
-        out.consistent_N14 = any(consistent_N14) && numel(find(consistent_N14))>1;
-        out.consistent_N26 = any(consistent_N26) && numel(find(consistent_N26))>1;
+        % A scenario is consistent when every measured concentration of a
+        % nuclide falls within its 1-sigma uncertainty interval.
+        measured_10 = cellfun(@(s) isfield(s,'nuclide10') && logical(s.nuclide10),data);
+        measured_14 = cellfun(@(s) isfield(s,'nuclide14') && logical(s.nuclide14),data);
+        measured_26 = cellfun(@(s) isfield(s,'nuclide26') && logical(s.nuclide26),data);
+        out.consistent_N10 = any(measured_10) && all(consistent_N10(measured_10));
+        out.consistent_N14 = any(measured_14) && all(consistent_N14(measured_14));
+        out.consistent_N26 = any(measured_26) && all(consistent_N26(measured_26));
         out.consistent_1014 = out.consistent_N10 && out.consistent_N14;
         out.consistent_1026 = out.consistent_N10 && out.consistent_N26;
 
@@ -477,8 +480,15 @@ out.data = data;
 
         if ~isempty(plot_fig)
 
-            % Plot predicted concentrations for samples
+            % Update the exposure/burial time-series for this scenario
+            ts_plot = plot_expbur_time(this_exposed_or_not,plot_fig);
+
+            % Update predicted concentrations for the same scenario
+            hold(plot_fig(2),'on');
             plot_core_concs_pred(data,plot_fig,predN.sum,nuclides,logical_101426,[]);
+
+            % Update the exposure/burial periods below the time-series
+            plot_ExpBur(this_exposed_or_not,ts_plot,plot_fig);
 
             drawnow;
 

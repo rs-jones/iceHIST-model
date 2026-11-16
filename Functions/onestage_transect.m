@@ -148,6 +148,11 @@ function out = onestage_transect(data,model_inputs,model_interval,n_iterations,p
   % surface or another shared vertical datum. For horizontal transects these
   % would be distances from a modern terminus.
   sample_positions_m = get_sample_positions(data,model_inputs);
+
+  % Initialise the live figure once, using model sample positions
+  if islogical(plot_fig) && isscalar(plot_fig) && plot_fig
+      plot_fig = initialise_live_transect_plot(data,transect_type,sample_positions_m);
+  end
   model_inputs.sample_positions_m = sample_positions_m;
 
   sample_height_m = get_sample_heights(data,model_inputs);
@@ -240,6 +245,14 @@ function out = onestage_transect(data,model_inputs,model_interval,n_iterations,p
 
       end
 
+
+      % Display predictions after all samples in this MC scenario
+      if ~isempty(plot_fig)
+          pred_sum = struct('N10',out.predN_10(n,:), ...
+                            'N14',out.predN_14(n,:), ...
+                            'N26',out.predN_26(n,:));
+          plot_fig = update_live_transect_plot(plot_fig,pred_sum,n);
+      end
 
       % Scenario-level mean misfits
       out.misfit_10(n) = mean(sample_misfits_10,'omitnan');

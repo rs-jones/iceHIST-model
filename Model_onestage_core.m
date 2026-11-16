@@ -63,7 +63,7 @@ inputsMC.nuclides = ["10Be","14C","26Al"]; % USER ACTION REQUIRED: Set nuclides 
 
 
 % Model-fit / acceptance options
-inputsMC.acceptance_mode = 'sigma_box'; % OPTIONAL USER MODIFICATION: 'sigma_box', 'chi2', 'reduced_chi2' or 'likelihood'
+inputsMC.acceptance_mode = 'reduced_chi2'; % OPTIONAL USER MODIFICATION: 'sigma_box', 'chi2', 'reduced_chi2' or 'likelihood'
 inputsMC.sigma_level = 1; % OPTIONAL USER MODIFICATION: Number of analytical sigmas used for sigma_box acceptance
 inputsMC.combine_mode = 'all'; % OPTIONAL USER MODIFICATION: 'all', 'any' or 'any2' observations must pass for formal accepted_* fields
 
@@ -155,7 +155,7 @@ plotfig = true; % OPTIONAL USER MODIFICATION: Plot live model iterations? Large 
 
 results_dir = 'Results'; % OPTIONAL USER MODIFICATION: Folder for saved .mat results and post-processing figures
 save_mode = 'compact'; % OPTIONAL USER MODIFICATION: 'compact' saves smaller files; 'full' keeps complete sample/production structures
-save_figures = true; % OPTIONAL USER MODIFICATION: Save post-processing figures to results_dir? Set false to only display figures.
+save_figures = false; % OPTIONAL USER MODIFICATION: Save post-processing figures to results_dir? Set false to only display figures.
 
 % Random-number generator
 rng('shuffle','twister') % OPTIONAL USER MODIFICATION: different Monte Carlo sample each run
@@ -248,6 +248,9 @@ core_data = get_pars(core_data,scaling_model,prod_max_depth .* 100 .* rock_densi
 %% Run Monte Carlo model
 
 MC_results = run_onestage("core",core_data,inputsMC,model_interval,MC_iterations,plotfig);
+
+% Report the best-fitting scenario and separate consistency/acceptance counts
+print_mc_bestfit(MC_results);
 
 
 %% Save results

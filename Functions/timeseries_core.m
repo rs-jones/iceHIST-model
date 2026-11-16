@@ -162,7 +162,7 @@ function out = timeseries_core(data,driver,model_inputs,model_interval,n_iterati
           these_inputs.subglacial_ero_rate = model_inputs.rand_subglacial_ero(n);
       end
 
-      % Optional legacy feature: fraction of each exposure interval treated
+      % Optional feature: fraction of each exposure interval treated
       % as buried. This is passed through to time_series_logical if present.
       if isfield(model_inputs,'rand_frac_buried') && ~isempty(model_inputs.rand_frac_buried)
           these_inputs.frac_buried = model_inputs.rand_frac_buried(n);
@@ -453,11 +453,14 @@ out.data = data;
             out.misfit_1026ratio = NaN;
         end
 
-        % A scenario is labelled consistent for a nuclide when more than 
-        % one model datum for that nuclide falls within 1-sigma of the measured value
-        out.consistent_N10 = any(consistent_N10) && numel(find(consistent_N10))>1;
-        out.consistent_N14 = any(consistent_N14) && numel(find(consistent_N14))>1;
-        out.consistent_N26 = any(consistent_N26) && numel(find(consistent_N26))>1;
+        % A scenario is consistent when every measured concentration of a
+        % nuclide falls within its 1-sigma uncertainty interval.
+        measured_10 = cellfun(@(s) isfield(s,'nuclide10') && logical(s.nuclide10),data);
+        measured_14 = cellfun(@(s) isfield(s,'nuclide14') && logical(s.nuclide14),data);
+        measured_26 = cellfun(@(s) isfield(s,'nuclide26') && logical(s.nuclide26),data);
+        out.consistent_N10 = any(measured_10) && all(consistent_N10(measured_10));
+        out.consistent_N14 = any(measured_14) && all(consistent_N14(measured_14));
+        out.consistent_N26 = any(measured_26) && all(consistent_N26(measured_26));
         out.consistent_1014 = out.consistent_N10 && out.consistent_N14;
         out.consistent_1026 = out.consistent_N10 && out.consistent_N26;
 

@@ -147,7 +147,7 @@ function MC_results = run_icesurface(data_type,sample_data_a,varargin)
   model_inputs.model14 = model14;
   model_inputs.model26 = model26;
 
-  % Densities used for cover and erosion.
+  % Densities used for cover and erosion
   if ~isfield(model_inputs,'density_snow') || isempty(model_inputs.density_snow)
       model_inputs.density_snow = 0.27;
   end
@@ -231,7 +231,7 @@ function MC_results = run_icesurface(data_type,sample_data_a,varargin)
   MC_results.production_rates_applied = collect_production_rates(sample_data_core,sample_data_transect);
 
   MC_results.ice_history_mode = model_inputs.ice_history_mode;
-  MC_results.cover_mode = model_inputs.ice_history_mode; % retained for generic plotting helpers
+  MC_results.cover_mode = model_inputs.ice_history_mode;
   MC_results.data_type = data_type;
   MC_results.model_interval = model_interval;
   MC_results.n_iterations = n_iterations;
@@ -257,7 +257,12 @@ function MC_results = run_icesurface(data_type,sample_data_a,varargin)
   if run_transect
 
       MC_results.transect_data = transect_data;
-      MC_results.bestfits_transect = icesurface_transect(transect_data,model_inputs,model_interval,n_iterations,[]);
+      % The transect engine creates the live figure when requested
+      transect_fig = [];
+      if plotfig
+          transect_fig = true;
+      end
+      MC_results.bestfits_transect = icesurface_transect(transect_data,model_inputs,model_interval,n_iterations,transect_fig);
 
   end
 
@@ -265,12 +270,18 @@ function MC_results = run_icesurface(data_type,sample_data_a,varargin)
 
       MC_results.bestfits_combined = combine_core_transect_results( ...
           MC_results.bestfits_core,MC_results.bestfits_transect);
+      MC_results.bestfits_combined = recompute_combined_mc_formal_fit( ...
+          MC_results.bestfits_combined,MC_results.bestfits_core,MC_results.bestfits_transect, ...
+          core_data,transect_data,model_inputs);
 
       disp('Combined core + transect consistency fields calculated.');
 
   end
 
   MC_results.model_inputs = model_inputs;
+
+  % MC result summaries
+  MC_results = summarise_mc_results(MC_results);
 
 end
 

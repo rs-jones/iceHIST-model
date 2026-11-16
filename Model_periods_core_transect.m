@@ -69,7 +69,7 @@ inputsMC.nuclides = ["10Be","14C"]; % USER ACTION REQUIRED: Specify nuclides to 
 
 
 % Model-fit / acceptance options
-inputsMC.acceptance_mode = 'sigma_box'; % OPTIONAL USER MODIFICATION: 'sigma_box', 'chi2', 'reduced_chi2' or 'likelihood'
+inputsMC.acceptance_mode = 'reduced_chi2'; % OPTIONAL USER MODIFICATION: 'sigma_box', 'chi2', 'reduced_chi2' or 'likelihood'
 inputsMC.sigma_level = 1; % OPTIONAL USER MODIFICATION: Number of analytical sigmas used for sigma_box acceptance
 inputsMC.combine_mode = 'all'; % OPTIONAL USER MODIFICATION: 'all', 'any' or 'any2' observations must pass for formal accepted_* fields
 
@@ -122,6 +122,9 @@ close all % Close any existing figures in the workspace
 rng('shuffle','twister'); % OPTIONAL USER MODIFICATION: Set randomisation method - 'shuffle' for different run each time, or e.g. rng(123,'twister') for reproducible runs
 
 MC_results = run_periods(["core","transect"],core_data,transect_data,inputsMC,model_interval,MC_iterations,plotfig); % Perform Monte Carlo analysis using shared scenarios
+
+% Report the best-fitting scenario and separate consistency/acceptance counts
+print_mc_bestfit(MC_results);
 
 input_names.core = core_input_name;
 input_names.transect = transect_input_name;
